@@ -57,6 +57,11 @@
       "default": false,
       "description": "Whether the hostname in location includes the bucket name as well."
     },
+    "create_bucket": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, create the destination bucket when it does not exist; otherwise fail with a clear error."
+    },
     "sse_customer_key": {
       "type": "string",
       "minLength": 1,

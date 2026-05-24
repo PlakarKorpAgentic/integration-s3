@@ -119,6 +119,15 @@ func NewS3Exporter(ctx context.Context, opts *connectors.Options, name string, c
 		virtualHost = tmp
 	}
 
+	createBucket := false
+	if value, ok := config["create_bucket"]; ok {
+		tmp, err := strconv.ParseBool(value)
+		if err != nil {
+			return nil, fmt.Errorf("invalid create_bucket value")
+		}
+		createBucket = tmp
+	}
+
 	endpoint := config["endpoint"]
 
 	var port string
@@ -193,10 +202,21 @@ func NewS3Exporter(ctx context.Context, opts *connectors.Options, name string, c
 		return nil, err
 	}
 
-	err = conn.MakeBucket(ctx, bucket, minio.MakeBucketOptions{})
-	if err != nil {
-		if minio.ToErrorResponse(err).Code != "BucketAlreadyOwnedByYou" {
-			return nil, fmt.Errorf("failed to create bucket %s: %w", bucket, err)
+	if createBucket {
+		err = conn.MakeBucket(ctx, bucket, minio.MakeBucketOptions{})
+		if err != nil {
+			code := minio.ToErrorResponse(err).Code
+			if code != "BucketAlreadyOwnedByYou" && code != "BucketAlreadyExists" {
+				return nil, fmt.Errorf("failed to create bucket %s: %w", bucket, err)
+			}
+		}
+	} else {
+		exists, err := conn.BucketExists(ctx, bucket)
+		if err != nil {
+			return nil, fmt.Errorf("failed to check bucket %s: %w", bucket, err)
+		}
+		if !exists {
+			return nil, fmt.Errorf("bucket %s does not exist (set create_bucket=true to create it)", bucket)
 		}
 	}
 

@@ -12,8 +12,8 @@
     "location": {
       "type": "string",
       "minLength": 1,
-      "description": "S3 location URI: s3://<endpoint>/<bucket>/<optional-prefix>",
-      "pattern": "^s3://[^/]+/[^/]+(/.*)?$"
+      "description": "S3 location URI: long form s3://<endpoint>/<bucket>/<optional-prefix>, or short form s3://<bucket> (combined with the 'endpoint' option)",
+      "pattern": "^s3://[^/]+(/.*)?$"
     },
     "port": {
       "type": "integer",

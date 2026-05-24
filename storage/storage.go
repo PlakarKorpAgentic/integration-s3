@@ -34,7 +34,6 @@ import (
 	"github.com/PlakarKorp/kloset/connectors/storage"
 	"github.com/PlakarKorp/kloset/location"
 	"github.com/PlakarKorp/kloset/objects"
-	"github.com/PlakarKorp/kloset/reading"
 
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
@@ -416,13 +415,16 @@ func (s *Store) Get(ctx context.Context, res storage.StorageResource, mac object
 		return nil, errors.ErrUnsupported
 	}
 
-	object, err := s.minioClient.GetObject(ctx, s.bucket, path, minio.GetObjectOptions{ServerSideEncryption: s.ssec})
-	if err != nil {
-		return nil, fmt.Errorf("get %s object: %w", res, err)
+	opts := minio.GetObjectOptions{ServerSideEncryption: s.ssec}
+	if rg != nil && rg.Length > 0 {
+		if err := opts.SetRange(int64(rg.Offset), int64(rg.Offset)+int64(rg.Length)-1); err != nil {
+			return nil, fmt.Errorf("set range on %s object: %w", res, err)
+		}
 	}
 
-	if rg != nil {
-		return reading.NewSectionReadCloser(object, int64(rg.Offset), int64(rg.Length)), nil
+	object, err := s.minioClient.GetObject(ctx, s.bucket, path, opts)
+	if err != nil {
+		return nil, fmt.Errorf("get %s object: %w", res, err)
 	}
 
 	return object, nil

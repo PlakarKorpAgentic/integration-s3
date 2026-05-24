@@ -259,8 +259,11 @@ func (s *Store) Create(ctx context.Context, config []byte) error {
 		}
 	}
 
+	// On archive-class stores (GLACIER/DEEP_ARCHIVE) the live CONFIG
+	// object must remain readable, so force STANDARD; the immutable
+	// CONFIG.frozen sibling written above keeps the archive class.
 	putObjectOptions := s.putObjectOptions
-	if s.mode()&storage.ModeWrite == 0 {
+	if s.mode()&storage.ModeRead == 0 {
 		putObjectOptions.StorageClass = "STANDARD"
 	}
 
@@ -388,8 +391,13 @@ func (s *Store) Put(ctx context.Context, res storage.StorageResource, mac object
 
 		return info.Size, nil
 	case storage.StorageResourceLock:
+		// Locks are short-lived coordination objects; they must never
+		// land in an archive storage class (GLACIER/DEEP_ARCHIVE) where
+		// retrieval latency and minimum-storage-duration billing would
+		// break locking semantics. Force STANDARD whenever the backing
+		// store is archive-class.
 		putObjectOptions := s.putObjectOptions
-		if s.mode()&storage.ModeWrite == 0 {
+		if s.mode()&storage.ModeRead == 0 {
 			putObjectOptions.StorageClass = "STANDARD"
 		}
 

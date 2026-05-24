@@ -244,7 +244,7 @@ func (p *S3Exporter) Export(ctx context.Context, records <-chan *connectors.Reco
 			_, err := p.minioClient.PutObject(ctx, p.bucket, objname,
 				record.Reader, record.FileInfo.Lsize, minio.PutObjectOptions{ServerSideEncryption: p.ssec})
 			results <- record.Error(err)
-			return nil
+			return err
 		})
 	}
 
